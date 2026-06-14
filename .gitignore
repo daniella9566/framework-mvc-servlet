@@ -1,0 +1,13 @@
+# Build
+target/
+out/
+*.class
+framework.jar
+sources.txt
+webapp/WEB-INF/lib/framework.jar
+webapp/WEB-INF/classes/
+
+# IDE
+.idea/
+.vscode/
+*.iml
