@@ -5,6 +5,11 @@
          http://xmlns.jcp.org/xml/ns/javaee/web-app_5_0.xsd"
          version="5.0">
 
+    <context-param>
+        <param-name>controllerPackage</param-name>
+        <param-value>mg.itu.test</param-value>
+    </context-param>
+
     <servlet>
         <servlet-name>FrontController</servlet-name>
         <servlet-class>mg.itu.FrontControllerServlet</servlet-class>
@@ -15,12 +20,9 @@
         <url-pattern>/</url-pattern>
     </servlet-mapping>
 
-    <!-- Alternative: utiliser /* pour intercepter TOUTES les requetes -->
-    <!-- 
-    <servlet-mapping>
-        <servlet-name>FrontController</servlet-name>
-        <url-pattern>/*</url-pattern>
-    </servlet-mapping>
-    -->
+    <!-- Listener pour l'approche au démarrage -->
+    <listener>
+        <listener-class>mg.itu.listener.ControllerListener</listener-class>
+    </listener>
 
 </web-app>
