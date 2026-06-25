@@ -47,7 +47,7 @@ public class ControllerScanner {
             }
 
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new RuntimeException("Erreur pendant le scan des controllers : " + e.getMessage(), e);
         }
     }
 
