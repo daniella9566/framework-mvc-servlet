@@ -18,15 +18,27 @@ public class FrontControllerServlet extends HttpServlet {
     public void init() throws ServletException {
         try {
             ServletContext context = getServletContext();
-            String basePackage = context.getInitParameter("controllerPackage");
-            String path = basePackage.replace('.', '/');
-            String realPath = context.getRealPath("/WEB-INF/classes/" + path);
+            
+            // Récupérer les mappings depuis le ServletContext (initialisé par le Listener)
+            @SuppressWarnings("unchecked")
+            Map<UrlMethod, Mapping> listenerMappings = 
+                (Map<UrlMethod, Mapping>) context.getAttribute("urlMappings");
+            
+            if (listenerMappings != null && !listenerMappings.isEmpty()) {
+                urlMappings = listenerMappings;
+                System.out.println("Mappings récupérés depuis le Listener: " + urlMappings.keySet());
+            } else {
+                // Fallback: initialisation via init() si le Listener n'a pas fonctionné
+                System.out.println("Listener non initialisé, fallback vers init()");
+                String basePackage = context.getInitParameter("controllerPackage");
+                String path = basePackage.replace('.', '/');
+                String realPath = context.getRealPath("/WEB-INF/classes/" + path);
 
-            ControllerScanner scanner = new ControllerScanner(basePackage, realPath);
+                ControllerScanner scanner = new ControllerScanner(basePackage, realPath);
+                urlMappings = scanner.getUrlMappings();
 
-            urlMappings = scanner.getUrlMappings();
-
-            System.out.println("Mappings chargés = " + urlMappings.keySet());
+                System.out.println("Mappings chargés via init(): " + urlMappings.keySet());
+            }
 
         } catch (Exception e) {
             throw new ServletException("Erreur d'initialisation du FrontController", e);
