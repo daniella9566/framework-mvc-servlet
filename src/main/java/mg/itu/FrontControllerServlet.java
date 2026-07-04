@@ -3,79 +3,103 @@ package mg.itu;
 import java.io.*;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
-import java.util.List;
-import java.util.ArrayList;
-import java.util.Map;
-import java.util.HashMap;
-import mg.itu.mapping.Mapping;
-import mg.itu.util.ControllerScanner;
+import java.util.*;
+import java.lang.reflect.Method;
+
+import mg.itu.mapping.*;
+import mg.itu.util.*;
+import mg.itu.controller.*;
 
 public class FrontControllerServlet extends HttpServlet {
-        private List<String> listController;
-        private Map<String, Mapping> urlMappings;
 
+    private Map<UrlMethod, Mapping> urlMappings;
+
+    
     public void init() throws ServletException {
-
-        listController = new ArrayList<>();
-        urlMappings = new HashMap<>();
-
         try {
-
             ServletContext context = getServletContext();
             String basePackage = context.getInitParameter("controllerPackage");
-
             String path = basePackage.replace('.', '/');
             String realPath = context.getRealPath("/WEB-INF/classes/" + path);
 
-            ControllerScanner scanner =
-                new ControllerScanner(basePackage, realPath);
+            ControllerScanner scanner = new ControllerScanner(basePackage, realPath);
 
-            listController = scanner.getListController();
             urlMappings = scanner.getUrlMappings();
 
-            System.out.println("Controllers = " + listController);
-            System.out.println("Mappings = " + urlMappings.keySet());
+            System.out.println("Mappings chargés = " + urlMappings.keySet());
 
         } catch (Exception e) {
             throw new ServletException("Erreur d'initialisation du FrontController", e);
         }
     }
-    
-    protected void processRequest(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+
+
+    protected void processRequest(HttpServletRequest request,
+                                  HttpServletResponse response)
+            throws ServletException, IOException {
+
+        response.setContentType("text/html");
         PrintWriter out = response.getWriter();
-        String uri = request.getRequestURI().replace(request.getContextPath(), "");
 
-        Mapping m = urlMappings.get(uri);
+        try {
 
-        out.println("<h2>URL = " + uri + "</h2>");
+            // URL propre
+            String uri = request.getRequestURI();
+            String contextPath = request.getContextPath();
 
-        if (m != null) {
+            uri = uri.substring(contextPath.length());
+
+            String httpMethod = request.getMethod();
+
+            UrlMethod key = new UrlMethod(uri, httpMethod);
+
+            Mapping m = urlMappings.get(key);
+
+            // mapping introuvable => exception
+            if (m == null) {
+                throw new MappingNotFoundException(
+                        "Aucune mapping trouvé pour URL = "
+                                + uri + " et method = " + httpMethod
+                );
+            }
+
+            // affichage si OK
+            out.println("<h2>URL = " + uri + "</h2>");
+            out.println("<p>HTTP Method = " + httpMethod + "</p>");
+            out.println("<p>Controller = " + m.getClassName() + "</p>");
+            out.println("<p>Methode = " + m.getMethodName() + "</p>");
+            
+            // Appeler la méthode du controller par réflexion
             try {
-                out.println("<p>Controller = " + m.getClassName() + "</p>");
-                out.println("<p>Methode = " + m.getMethodName() + "</p>");
+                Class<?> controllerClass = Class.forName(m.getClassName());
+                Object controllerInstance = controllerClass.getDeclaredConstructor().newInstance();
+                Method controllerMethod = controllerClass.getDeclaredMethod(m.getMethodName());
+                controllerMethod.invoke(controllerInstance);
+                out.println("<p style='color:green'>Méthode exécutée avec succès (voir console)</p>");
             } catch (Exception e) {
-                out.println("<p>Erreur: Controller ou méthode inconnu</p>");
-                throw new ServletException("Controller ou méthode inconnu pour l'URL: " + uri, e);
+                out.println("<p style='color:red'>Erreur lors de l'exécution de la méthode: " + e.getMessage() + "</p>");
+                e.printStackTrace();
             }
-        } else {
+
+        } catch (MappingNotFoundException e) {
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-            out.println("<p>404 - mapping introuvable</p>");
-            out.println("<h3>Liste des URLs disponibles:</h3>");
-            out.println("<ul>");
-            for (String url : urlMappings.keySet()) {
-                Mapping mapping = urlMappings.get(url);
-                out.println("<li><b>" + url + "</b> -> " + mapping.getClassName() + " : " + mapping.getMethodName() + "</li>");
-            }
-            out.println("</ul>");
+            out.println("<h2 style='color:red'>ERROR 404</h2>");
+            out.println("<pre>" + e.getMessage() + "</pre>");
+        } catch (Exception e) {
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            out.println("<h2 style='color:red'>ERROR SYSTEM</h2>");
+            out.println("<pre>" + e.getMessage() + "</pre>");
         }
-
     }
 
-    protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        processRequest(request, response);
+    protected void doGet(HttpServletRequest req, HttpServletResponse res)
+            throws ServletException, IOException {
+        processRequest(req, res);
     }
 
-    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        processRequest(request, response);
+
+    protected void doPost(HttpServletRequest req, HttpServletResponse res)
+            throws ServletException, IOException {
+        processRequest(req, res);
     }
 }

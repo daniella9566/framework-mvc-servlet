@@ -7,7 +7,7 @@
 
     <context-param>
         <param-name>controllerPackage</param-name>
-        <param-value>mg.itu.test</param-value>
+        <param-value>mg.itu.controller</param-value>
     </context-param>
 
     <servlet>
