@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Index</title>
+    <title>Index - Sprint5Bis</title>
 </head>
 <body>
     <h1>${message}</h1>

@@ -28,7 +28,7 @@ public class TestController {
     
     @UrlMapping(value = "/", method = "GET")
     public ModelAndView index(Model model) {
-        model.addAttribute("message", "Bienvenue dans le framework Spring custom!");
+        model.addAttribute("message", "Bienvenue dans le framework Spring custom (Sprint5Bis)!");
         return new ModelAndView("index");
     }
 }

@@ -3,7 +3,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>${title}</title>
+    <title>${title} - Sprint5Bis</title>
 </head>
 <body>
     <h1>${title}</h1>

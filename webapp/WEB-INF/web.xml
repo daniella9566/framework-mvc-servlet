@@ -21,7 +21,7 @@
     </context-param>
 
     <listener>
-        <listener-class>mg.itu.util.DemmarageListener</listener-class>
+        <listener-class>mg.itu.listener.ApplicationListener</listener-class>
     </listener>
 
     <servlet>
