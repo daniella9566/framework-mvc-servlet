@@ -10,6 +10,16 @@
         <param-value>mg.itu.controller</param-value>
     </context-param>
 
+    <context-param>
+        <param-name>prefixVue</param-name>
+        <param-value>/WEB-INF/views/</param-value>
+    </context-param>
+
+    <context-param>
+        <param-name>suffixVue</param-name>
+        <param-value>.jsp</param-value>
+    </context-param>
+
     <listener>
         <listener-class>mg.itu.util.DemmarageListener</listener-class>
     </listener>
