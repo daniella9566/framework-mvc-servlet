@@ -6,9 +6,8 @@ import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
 import mg.itu.util.ControllerScanner;
 import java.util.Map;
-import mg.itu.mapping.UrlMethod;
+import mg.itu.util.UrlMethod;
 import mg.itu.mapping.Mapping;
-
 
 @WebListener
 public class ApplicationListener implements ServletContextListener {
@@ -27,7 +26,7 @@ public class ApplicationListener implements ServletContextListener {
             System.out.println("Package: " + basePackage);
             System.out.println("Chemin: " + realPath);
             
-            ControllerScanner scanner = new ControllerScanner(basePackage);
+            ControllerScanner scanner = new ControllerScanner(basePackage, realPath);
             Map<UrlMethod, Mapping> urlMappings = scanner.getUrlMappings();
             
             servletContext.setAttribute("urlMappings", urlMappings);
@@ -45,7 +44,6 @@ public class ApplicationListener implements ServletContextListener {
                         .invoke(null, servletContext);
 
                 servletContext.setAttribute("springContext", springContext);
-
                 servletContext.log("## Spring detecte et recupere avec succes ##");
 
             } catch (Exception e) {
