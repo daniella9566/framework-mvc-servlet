@@ -1,79 +1,57 @@
 package mg.itu.controller;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import mg.itu.annotation.Controller;
 import mg.itu.annotation.UrlMapping;
 import mg.itu.annotation.ResponseBody;
+import mg.itu.annotation.Formulaire;
 import mg.itu.view.Model;
 import mg.itu.view.ModelAndView;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import jakarta.servlet.http.HttpSession;
 
 @Controller
 public class TestController {
     
-    @UrlMapping(value = "/api/list", method = "GET")
-    @ResponseBody
-    public List<String> getListJson() {
-        List<String> items = new ArrayList<>();
-        items.add("Item 1");
-        items.add("Item 2");
-        items.add("Item 3");
-        return items;
-    }
-    
-    @UrlMapping(value = "/api/map", method = "GET")
-    @ResponseBody
-    public Map<String, Object> getMapJson() {
-        Map<String, Object> data = new HashMap<>();
-        data.put("name", "Test");
-        data.put("value", 42);
-        data.put("active", true);
-        return data;
-    }
-    
-    @UrlMapping(value = "/api/object", method = "GET")
-    @ResponseBody
-    public Person getPersonJson() {
-        return new Person("John Doe", 30);
-    }
-    
-    @UrlMapping(value = "/list", method = "GET")
-    public ModelAndView list(Model model) {
-        List<String> items = new ArrayList<>();
-        items.add("Item 1");
-        items.add("Item 2");
-        items.add("Item 3");
-        
-        model.addAttribute("items", items);
-        model.addAttribute("title", "Liste des items");
-        
-        return new ModelAndView("list");
-    }
-    
     @UrlMapping(value = "/", method = "GET")
     public ModelAndView index(Model model) {
-        model.addAttribute("message", "Bienvenue dans le framework Spring custom (Sprint6)!");
+        model.addAttribute("message", "Bienvenue dans le framework Spring custom (Sprint7)!");
         return new ModelAndView("index");
     }
     
-    // Classe interne pour tester la sérialisation JSON d'objets
-    public static class Person {
-        private String name;
-        private int age;
-        
-        public Person(String name, int age) {
-            this.name = name;
-            this.age = age;
+    @UrlMapping(value = "/form", method = "GET")
+    public ModelAndView showForm(Model model) {
+        return new ModelAndView("form");
+    }
+    
+    @UrlMapping(value = "/save", method = "POST")
+    @Formulaire
+    public ModelAndView savePerson(String nom, Integer age, Model model) {
+        model.addAttribute("savedName", nom);
+        model.addAttribute("savedAge", age);
+        model.addAttribute("message", "Données sauvegardées avec succès!");
+        return new ModelAndView("result");
+    }
+    
+    @UrlMapping(value = "/session", method = "GET")
+    public ModelAndView sessionTest(HttpSession session, Model model) {
+        Integer count = (Integer) session.getAttribute("visitCount");
+        if (count == null) {
+            count = 0;
         }
-        
-        public String getName() {
-            return name;
-        }
-        
-        public int getAge() {
-            return age;
-        }
+        count++;
+        session.setAttribute("visitCount", count);
+        model.addAttribute("visitCount", count);
+        return new ModelAndView("session");
+    }
+    
+    @UrlMapping(value = "/api/person", method = "POST")
+    @ResponseBody
+    public Map<String, Object> savePersonApi(String nom, Integer age) {
+        Map<String, Object> person = new LinkedHashMap<>();
+        person.put("nom", nom);
+        person.put("age", age);
+        return person;
     }
 }

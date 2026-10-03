@@ -85,7 +85,7 @@ public class FrontControllerServlet extends HttpServlet {
         Object instance = mapping.getClasse().getDeclaredConstructor().newInstance();
         Method methode = mapping.getMethode();
 
-        Object[] arguments = creerArguments(methode, springContext);
+        Object[] arguments = creerArguments(methode, springContext, request);
         Object resultat = methode.invoke(instance, arguments);
 
         // Si @ResponseBody est présente, retourner du JSON
@@ -98,6 +98,12 @@ public class FrontControllerServlet extends HttpServlet {
         // Si un Model a été passé en paramètre, ajouter ses attributs au ModelAndView
         if (resultat instanceof ModelAndView) {
             ModelAndView mv = (ModelAndView) resultat;
+            
+            if (mv.getNom_vue().startsWith("redirect:")) {
+                String url = mv.getNom_vue().substring("redirect:".length());
+                response.sendRedirect(request.getContextPath() + url);
+                return;
+            }
             
             for (Object arg : arguments) {
                 if (arg instanceof Model) {
@@ -120,23 +126,74 @@ public class FrontControllerServlet extends HttpServlet {
             RequestDispatcher dispatcher = request.getRequestDispatcher(viewResolver.getCheminCompletVue());
             dispatcher.forward(request, response);
 
-        } else if (resultat == null) {
-            out.println("<p>Methode executee (pas de retour ModelAndView).</p>");
-        } else {
-            out.println("<p>" + resultat + "</p>");
         }
     }
 
-    private Object[] creerArguments(Method methode, Object springContext) {
+    private Object[] creerArguments(Method methode, Object springContext, HttpServletRequest request) {
         Parameter[] parametres = methode.getParameters();
         Object[] arguments = new Object[parametres.length];
 
         for (int i = 0; i < parametres.length; i++) {
             Parameter p = parametres[i];
-            if (springContext != null && p.getType().isAssignableFrom(springContext.getClass())) {
+            Class<?> paramType = p.getType();
+
+            // Spring context
+            if (springContext != null && paramType.isAssignableFrom(springContext.getClass())) {
                 arguments[i] = springContext;
-            } else if (p.getType() == Model.class) {
+            }
+            // HttpServletRequest
+            else if (paramType == HttpServletRequest.class) {
+                arguments[i] = request;
+            }
+            // HttpSession
+            else if (paramType == HttpSession.class) {
+                arguments[i] = request.getSession();
+            }
+            // Model
+            else if (paramType == Model.class) {
                 arguments[i] = new Model();
+            }
+            // String
+            else if (paramType == String.class) {
+                String valeur = request.getParameter(p.getName());
+                arguments[i] = valeur;
+            }
+            // Integer / int
+            else if (paramType == Integer.class || paramType == int.class) {
+                String valeur = request.getParameter(p.getName());
+                if (valeur != null && !valeur.isEmpty()) {
+                    arguments[i] = Integer.parseInt(valeur);
+                } else if (paramType == int.class) {
+                    arguments[i] = 0;
+                } else {
+                    arguments[i] = null;
+                }
+            }
+            // Double / double
+            else if (paramType == Double.class || paramType == double.class) {
+                String valeur = request.getParameter(p.getName());
+                if (valeur != null && !valeur.isEmpty()) {
+                    arguments[i] = Double.parseDouble(valeur);
+                } else if (paramType == double.class) {
+                    arguments[i] = 0.0;
+                } else {
+                    arguments[i] = null;
+                }
+            }
+            // Boolean / boolean
+            else if (paramType == Boolean.class || paramType == boolean.class) {
+                String valeur = request.getParameter(p.getName());
+                if (valeur != null && !valeur.isEmpty()) {
+                    arguments[i] = Boolean.parseBoolean(valeur);
+                } else if (paramType == boolean.class) {
+                    arguments[i] = false;
+                } else {
+                    arguments[i] = null;
+                }
+            }
+            // Autres types non supportés dans sprint7
+            else {
+                arguments[i] = null;
             }
         }
         return arguments;
