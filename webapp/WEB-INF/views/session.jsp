@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Session - Sprint7</title>
+    <title>Session - Sprint7Bis</title>
 </head>
 <body>
     <h1>Test de Session</h1>

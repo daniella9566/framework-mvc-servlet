@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Résultat - Sprint7</title>
+    <title>Résultat - Sprint7Bis</title>
 </head>
 <body>
     <h1>${message}</h1>
