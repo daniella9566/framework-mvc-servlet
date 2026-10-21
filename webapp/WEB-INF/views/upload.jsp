@@ -2,10 +2,10 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Upload - Sprint7Bis</title>
+    <title>Upload - Sprint8</title>
 </head>
 <body>
-    <h1>Upload de fichier</h1>
+    <h1>Upload de fichier (MapFile)</h1>
     
     <form action="upload" method="post" enctype="multipart/form-data">
         <label>Sélectionner un fichier: <input type="file" name="file" required></label><br><br>

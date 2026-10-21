@@ -13,6 +13,7 @@ import mg.itu.view.Model;
 import mg.itu.view.*;
 import mg.itu.annotation.ResponseBody;
 import mg.itu.json.JsonUtil;
+import mg.itu.upload.MapFile;
 
 public class FrontControllerServlet extends HttpServlet {
 
@@ -155,13 +156,9 @@ private Object[] creerArguments(Method methode, Object springContext, HttpServle
         else if (type == Model.class) {
             arguments[i] = new Model();
         }
-        // Part (file upload)
-        else if (type == jakarta.servlet.http.Part.class) {
-            try {
-                arguments[i] = request.getPart(p.getName());
-            } catch (Exception e) {
-                arguments[i] = null;
-            }
+        // MapFile (upload de fichier avec bytes)
+        else if (type == MapFile.class) {
+            arguments[i] = lireFichier(request, p.getName());
         }
         // Types simples (String, int, double, boolean...)
         else if (estTypeSimple(type)) {
@@ -175,6 +172,34 @@ private Object[] creerArguments(Method methode, Object springContext, HttpServle
     return arguments;
 }
 
+private MapFile lireFichier(HttpServletRequest request, String champ) throws Exception {
+
+    // Pas un formulaire multipart : pas de fichier
+    String ct = request.getContentType();
+    if (ct == null || !ct.toLowerCase().startsWith("multipart/")) {
+        return null;
+    }
+
+    Part part = request.getPart(champ);   // "champ" = name="..." de l'input file
+    if (part == null || part.getSize() == 0) {
+        return null;   // Aucun fichier choisi
+    }
+
+    String nom = part.getSubmittedFileName();
+    if (nom == null || nom.isEmpty()) {
+        return null;
+    }
+
+    byte[] contenu;
+    try (InputStream in = part.getInputStream()) {
+        contenu = in.readAllBytes();
+    }
+
+    String extension = MapFile.extractExtension(nom);
+    return new MapFile(nom, extension, contenu);
+}
+
+// formulaire simple objet
 private boolean estTypeSimple(Class<?> t) {
     return t == String.class
             || t.isPrimitive()
@@ -183,14 +208,14 @@ private boolean estTypeSimple(Class<?> t) {
             || t == Boolean.class;
 }
 
-/** Transforme le texte du formulaire dans le type attendu par la methode */
+/** Transforme le text form par methode azo */
 private Object convertir(String valeur, Class<?> type) {
 
     if (type == String.class) {
         return valeur;
     }
 
-    // champ absent ou vide : null pour les objets, valeur par defaut pour les primitifs
+    // champ absent ou vide
     if (valeur == null || valeur.trim().isEmpty()) {
         if (type == int.class) return 0;
         if (type == long.class) return 0L;
@@ -238,7 +263,7 @@ private Object convertir(String valeur, Class<?> type) {
                 valeur = request.getParameter(champ);                       // ex: nom
             }
             if (valeur == null) {
-                continue;   // pas envoye par le formulaire : on laisse la valeur par defaut
+                continue;  
             }
 
             m.invoke(objet, convertir(valeur, typeChamp));

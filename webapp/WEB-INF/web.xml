@@ -20,6 +20,11 @@
         <param-value>.jsp</param-value>
     </context-param>
 
+    <context-param>
+        <param-name>configFile</param-name>
+        <param-value>/WEB-INF/config.properties</param-value>
+    </context-param>
+
     <listener>
         <listener-class>mg.itu.listener.ApplicationListener</listener-class>
     </listener>

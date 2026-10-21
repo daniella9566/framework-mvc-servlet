@@ -2,13 +2,12 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Index - Sprint7Bis</title>
+    <title>Index - Sprint8</title>
 </head>
 <body>
     <h1>${message}</h1>
     <ul>
-        <li><a href="form">Formulaire simple (binding de paramètres)</a></li>
-        <li><a href="upload">Upload de fichier</a></li>
+        <li><a href="upload">Upload de fichier (MapFile)</a></li>
         <li><a href="session">Test de session</a></li>
     </ul>
 </body>
