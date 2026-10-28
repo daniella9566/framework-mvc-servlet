@@ -6,62 +6,56 @@ import mg.itu.annotation.ResponseBody;
 import mg.itu.annotation.Formulaire;
 import mg.itu.view.Model;
 import mg.itu.view.ModelAndView;
-import mg.itu.upload.MapFile;
-import jakarta.servlet.http.HttpSession;
-import java.io.IOException;
+import mg.itu.session.MySession;
+import mg.itu.upload.UploadedFile;
 
 @Controller
 public class TestController {
     
     @UrlMapping(value = "/", method = "GET")
     public ModelAndView index(Model model) {
-        model.addAttribute("message", "Bienvenue dans le framework Spring custom (Sprint8)!");
+        model.addAttribute("message", "Bienvenue dans le framework Spring custom (Sprint9)!");
         return new ModelAndView("index");
     }
     
-    @UrlMapping(value = "/upload", method = "GET")
-    public ModelAndView showUploadForm(Model model) {
-        return new ModelAndView("upload");
-    }
-    
-    @UrlMapping(value = "/upload", method = "POST")
-    @Formulaire
-    public ModelAndView uploadFile(MapFile file, Model model) {
-        if (file != null) {
-            model.addAttribute("fileName", file.getFilename());
-            model.addAttribute("extension", file.getExtension());
-            model.addAttribute("fileSize", file.getSize());
-            model.addAttribute("message", "Fichier uploadé avec succès!");
-            
-            // Optionnel: sauvegarder sur disque
-            try {
-                String uploadPath = System.getProperty("java.io.tmpdir") + "/framework-uploads";
-                String savedPath = file.saveTo(uploadPath);
-                model.addAttribute("savedPath", savedPath);
-            } catch (IOException e) {
-                model.addAttribute("error", "Erreur lors de la sauvegarde: " + e.getMessage());
-            }
-        } else {
-            model.addAttribute("error", "Aucun fichier sélectionné");
-        }
-        return new ModelAndView("uploadResult");
-    }
-    
     @UrlMapping(value = "/session", method = "GET")
-    public ModelAndView sessionTest(HttpSession session, Model model) {
-        Integer count = (Integer) session.getAttribute("visitCount");
+    public ModelAndView sessionTest(MySession session, Model model) {
+        Integer count = (Integer) session.get("visitCount");
         if (count == null) {
             count = 0;
         }
         count++;
-        session.setAttribute("visitCount", count);
+        session.ajouter("visitCount", count);
         model.addAttribute("visitCount", count);
         return new ModelAndView("session");
     }
     
-    @UrlMapping(value = "/api/file", method = "POST")
+    @UrlMapping(value = "/setUser", method = "GET")
+    public ModelAndView setUser(MySession session, Model model) {
+        session.ajouter("username", "JohnDoe");
+        session.ajouter("role", "admin");
+        model.addAttribute("message", "Utilisateur défini dans la session");
+        return new ModelAndView("sessionInfo");
+    }
+    
+    @UrlMapping(value = "/getUser", method = "GET")
+    public ModelAndView getUser(MySession session, Model model) {
+        model.addAttribute("username", session.get("username"));
+        model.addAttribute("role", session.get("role"));
+        return new ModelAndView("sessionInfo");
+    }
+    
+    @UrlMapping(value = "/clearSession", method = "GET")
+    public ModelAndView clearSession(MySession session, Model model) {
+        session.supprimer("username");
+        session.supprimer("role");
+        model.addAttribute("message", "Session nettoyée");
+        return new ModelAndView("sessionInfo");
+    }
+    
+    @UrlMapping(value = "/api/session", method = "GET")
     @ResponseBody
-    public MapFile uploadFileApi(MapFile file) {
-        return file;
+    public MySession getSessionApi(MySession session) {
+        return session;
     }
 }
