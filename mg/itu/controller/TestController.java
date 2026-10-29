@@ -1,61 +1,58 @@
 package mg.itu.controller;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import mg.itu.annotation.Controller;
 import mg.itu.annotation.UrlMapping;
 import mg.itu.annotation.ResponseBody;
-import mg.itu.annotation.Formulaire;
+import mg.itu.annotation.Auth;
 import mg.itu.view.Model;
 import mg.itu.view.ModelAndView;
 import mg.itu.session.MySession;
-import mg.itu.upload.UploadedFile;
 
 @Controller
 public class TestController {
     
     @UrlMapping(value = "/", method = "GET")
     public ModelAndView index(Model model) {
-        model.addAttribute("message", "Bienvenue dans le framework Spring custom (Sprint9)!");
+        model.addAttribute("message", "Bienvenue dans le framework Spring custom (Sprint10)!");
         return new ModelAndView("index");
     }
     
-    @UrlMapping(value = "/session", method = "GET")
-    public ModelAndView sessionTest(MySession session, Model model) {
-        Integer count = (Integer) session.get("visitCount");
-        if (count == null) {
-            count = 0;
-        }
-        count++;
-        session.ajouter("visitCount", count);
-        model.addAttribute("visitCount", count);
-        return new ModelAndView("session");
+    @UrlMapping(value = "/login", method = "GET")
+    public ModelAndView loginForm(Model model) {
+        return new ModelAndView("login");
     }
     
-    @UrlMapping(value = "/setUser", method = "GET")
-    public ModelAndView setUser(MySession session, Model model) {
-        session.ajouter("username", "JohnDoe");
-        session.ajouter("role", "admin");
-        model.addAttribute("message", "Utilisateur défini dans la session");
-        return new ModelAndView("sessionInfo");
+    @UrlMapping(value = "/login", method = "POST")
+    public ModelAndView login(String username, MySession session, Model model) {
+        session.ajouter("user", username);
+        model.addAttribute("message", "Connexion réussie!");
+        return new ModelAndView("loginSuccess");
     }
     
-    @UrlMapping(value = "/getUser", method = "GET")
-    public ModelAndView getUser(MySession session, Model model) {
-        model.addAttribute("username", session.get("username"));
-        model.addAttribute("role", session.get("role"));
-        return new ModelAndView("sessionInfo");
+    @UrlMapping(value = "/logout", method = "GET")
+    public ModelAndView logout(MySession session, Model model) {
+        session.supprimer("user");
+        model.addAttribute("message", "Déconnexion réussie!");
+        return new ModelAndView("loginSuccess");
     }
     
-    @UrlMapping(value = "/clearSession", method = "GET")
-    public ModelAndView clearSession(MySession session, Model model) {
-        session.supprimer("username");
-        session.supprimer("role");
-        model.addAttribute("message", "Session nettoyée");
-        return new ModelAndView("sessionInfo");
+    @UrlMapping(value = "/protected", method = "GET")
+    @Auth
+    public ModelAndView protectedPage(MySession session, Model model) {
+        String user = (String) session.get("user");
+        model.addAttribute("username", user);
+        return new ModelAndView("protected");
     }
     
-    @UrlMapping(value = "/api/session", method = "GET")
+    @UrlMapping(value = "/api/protected", method = "GET")
+    @Auth
     @ResponseBody
-    public MySession getSessionApi(MySession session) {
-        return session;
+    public Map<String, Object> protectedApi(MySession session) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("user", session.get("user"));
+        return data;
     }
 }

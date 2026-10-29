@@ -20,6 +20,11 @@
         <param-value>.jsp</param-value>
     </context-param>
 
+    <context-param>
+        <param-name>variable-authentification-check</param-name>
+        <param-value>user</param-value>
+    </context-param>
+
     <listener>
         <listener-class>mg.itu.listener.ApplicationListener</listener-class>
     </listener>

@@ -2,12 +2,11 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Session - Sprint9</title>
+    <title>Success - Sprint10</title>
 </head>
 <body>
-    <h1>Test de Session (MySession)</h1>
-    <p>Nombre de visites: ${visitCount}</p>
-    <p><a href="session">Rafraîchir (incrémenter le compteur)</a></p>
+    <h1>${message}</h1>
     <p><a href="${pageContext.request.contextPath}/">Retour à l'accueil</a></p>
+    <p><a href="protected">Page protégée</a></p>
 </body>
 </html>
