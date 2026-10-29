@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Protected - Sprint10</title>
+    <title>Protected - Sprint10Bis</title>
 </head>
 <body>
     <h1>Page Protégée</h1>

@@ -2,13 +2,14 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Index - Sprint10</title>
+    <title>Index - Sprint10Bis</title>
 </head>
 <body>
     <h1>${message}</h1>
     <ul>
         <li><a href="login">Connexion</a></li>
         <li><a href="protected">Page protégée (@Auth)</a></li>
+        <li><a href="admin">Page admin (@Auth(role="admin"))</a></li>
         <li><a href="logout">Déconnexion</a></li>
     </ul>
 </body>

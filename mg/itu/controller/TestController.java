@@ -16,7 +16,7 @@ public class TestController {
     
     @UrlMapping(value = "/", method = "GET")
     public ModelAndView index(Model model) {
-        model.addAttribute("message", "Bienvenue dans le framework Spring custom (Sprint10)!");
+        model.addAttribute("message", "Bienvenue dans le framework Spring custom (Sprint10Bis)!");
         return new ModelAndView("index");
     }
     
@@ -26,8 +26,9 @@ public class TestController {
     }
     
     @UrlMapping(value = "/login", method = "POST")
-    public ModelAndView login(String username, MySession session, Model model) {
+    public ModelAndView login(String username, String role, MySession session, Model model) {
         session.ajouter("user", username);
+        session.ajouter("role", role);
         model.addAttribute("message", "Connexion réussie!");
         return new ModelAndView("loginSuccess");
     }
@@ -35,6 +36,7 @@ public class TestController {
     @UrlMapping(value = "/logout", method = "GET")
     public ModelAndView logout(MySession session, Model model) {
         session.supprimer("user");
+        session.supprimer("role");
         model.addAttribute("message", "Déconnexion réussie!");
         return new ModelAndView("loginSuccess");
     }
@@ -47,12 +49,32 @@ public class TestController {
         return new ModelAndView("protected");
     }
     
+    @UrlMapping(value = "/admin", method = "GET")
+    @Auth(role = {"admin"})
+    public ModelAndView adminPage(MySession session, Model model) {
+        String user = (String) session.get("user");
+        String role = (String) session.get("role");
+        model.addAttribute("username", user);
+        model.addAttribute("role", role);
+        return new ModelAndView("admin");
+    }
+    
     @UrlMapping(value = "/api/protected", method = "GET")
     @Auth
     @ResponseBody
     public Map<String, Object> protectedApi(MySession session) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("user", session.get("user"));
+        return data;
+    }
+    
+    @UrlMapping(value = "/api/admin", method = "GET")
+    @Auth(role = {"admin"})
+    @ResponseBody
+    public Map<String, Object> adminApi(MySession session) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("user", session.get("user"));
+        data.put("role", session.get("role"));
         return data;
     }
 }
