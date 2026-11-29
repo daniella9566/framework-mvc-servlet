@@ -2,19 +2,15 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Login - Sprint10Bis</title>
+    <title>Login - Sprint11</title>
 </head>
 <body>
     <h1>Connexion</h1>
     
     <form action="login" method="post">
         <label>Username: <input type="text" name="username" required></label><br><br>
-        <label>Role: 
-            <select name="role" required>
-                <option value="user">User</option>
-                <option value="admin">Admin</option>
-            </select>
-        </label><br><br>
+        <label>Roles (séparés par virgule): <input type="text" name="rolesStr" value="user" required></label><br><br>
+        <small>Exemples: user, admin, manager, admin,manager</small><br><br>
         <input type="submit" value="Se connecter">
     </form>
     

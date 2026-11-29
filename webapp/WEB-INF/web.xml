@@ -27,7 +27,7 @@
 
     <context-param>
         <param-name>variable-role-check</param-name>
-        <param-value>role</param-value>
+        <param-value>currentUser</param-value>
     </context-param>
 
     <listener>

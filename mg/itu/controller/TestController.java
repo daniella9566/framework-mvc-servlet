@@ -1,22 +1,22 @@
 package mg.itu.controller;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 import mg.itu.annotation.Controller;
 import mg.itu.annotation.UrlMapping;
 import mg.itu.annotation.ResponseBody;
 import mg.itu.annotation.Auth;
+import mg.itu.annotation.Formulaire;
 import mg.itu.view.Model;
 import mg.itu.view.ModelAndView;
 import mg.itu.session.MySession;
+import mg.itu.model.User;
+import jakarta.servlet.http.HttpSession;
 
 @Controller
 public class TestController {
     
     @UrlMapping(value = "/", method = "GET")
     public ModelAndView index(Model model) {
-        model.addAttribute("message", "Bienvenue dans le framework Spring custom (Sprint10Bis)!");
+        model.addAttribute("message", "Bienvenue dans le framework Spring custom (Sprint11)!");
         return new ModelAndView("index");
     }
     
@@ -26,55 +26,63 @@ public class TestController {
     }
     
     @UrlMapping(value = "/login", method = "POST")
-    public ModelAndView login(String username, String role, MySession session, Model model) {
-        session.ajouter("user", username);
-        session.ajouter("role", role);
+    @Formulaire
+    public ModelAndView login(String username, String rolesStr, HttpSession session, Model model) {
+        String[] roles;
+        if (rolesStr != null && !rolesStr.trim().isEmpty()) {
+            roles = rolesStr.split(",");
+            // Nettoyer les espaces
+            for (int i = 0; i < roles.length; i++) {
+                roles[i] = roles[i].trim();
+            }
+        } else {
+            roles = new String[]{"user"}; // rôle par défaut
+        }
+        
+        User user = new User(username, roles);
+        session.setAttribute("user", username);
+        session.setAttribute("currentUser", user);
         model.addAttribute("message", "Connexion réussie!");
+        model.addAttribute("username", username);
+        model.addAttribute("roles", String.join(", ", roles));
         return new ModelAndView("loginSuccess");
     }
     
     @UrlMapping(value = "/logout", method = "GET")
-    public ModelAndView logout(MySession session, Model model) {
-        session.supprimer("user");
-        session.supprimer("role");
+    public ModelAndView logout(HttpSession session, Model model) {
+        session.removeAttribute("user");
+        session.removeAttribute("currentUser");
         model.addAttribute("message", "Déconnexion réussie!");
         return new ModelAndView("loginSuccess");
     }
     
     @UrlMapping(value = "/protected", method = "GET")
     @Auth
-    public ModelAndView protectedPage(MySession session, Model model) {
-        String user = (String) session.get("user");
-        model.addAttribute("username", user);
+    public ModelAndView protectedPage(User user, Model model) {
+        model.addAttribute("username", user.getUsername());
         return new ModelAndView("protected");
     }
     
     @UrlMapping(value = "/admin", method = "GET")
     @Auth(role = {"admin"})
-    public ModelAndView adminPage(MySession session, Model model) {
-        String user = (String) session.get("user");
-        String role = (String) session.get("role");
-        model.addAttribute("username", user);
-        model.addAttribute("role", role);
+    public ModelAndView adminPage(User user, Model model) {
+        model.addAttribute("username", user.getUsername());
+        model.addAttribute("roles", String.join(", ", user.getRoles()));
         return new ModelAndView("admin");
     }
     
-    @UrlMapping(value = "/api/protected", method = "GET")
-    @Auth
-    @ResponseBody
-    public Map<String, Object> protectedApi(MySession session) {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("user", session.get("user"));
-        return data;
+    @UrlMapping(value = "/manager", method = "GET")
+    @Auth(role = {"admin", "manager"})
+    public ModelAndView managerPage(User user, Model model) {
+        model.addAttribute("username", user.getUsername());
+        model.addAttribute("roles", String.join(", ", user.getRoles()));
+        return new ModelAndView("manager");
     }
     
-    @UrlMapping(value = "/api/admin", method = "GET")
-    @Auth(role = {"admin"})
+    @UrlMapping(value = "/api/user", method = "GET")
+    @Auth
     @ResponseBody
-    public Map<String, Object> adminApi(MySession session) {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("user", session.get("user"));
-        data.put("role", session.get("role"));
-        return data;
+    public User getUserApi(User user) {
+        return user;
     }
 }

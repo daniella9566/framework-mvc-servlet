@@ -6,7 +6,6 @@ import java.util.Map;
 
 public class JsonUtil {
 
-
     public static String toJson(Object obj) {
         StringBuilder sb = new StringBuilder();
         ecrireValeur(obj, sb);
@@ -126,7 +125,12 @@ public class JsonUtil {
                 case '\n': r.append("\\n");  break;
                 case '\r': r.append("\\r");  break;
                 case '\t': r.append("\\t");  break;
-                default:   r.append(c);
+                default:
+                    if (c < 0x20) {
+                        r.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        r.append(c);
+                    }
             }
         }
         return r.toString();

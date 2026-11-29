@@ -5,9 +5,9 @@ import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
 import mg.itu.util.ControllerScanner;
-import java.util.Map;
 import mg.itu.util.UrlMethod;
 import mg.itu.mapping.Mapping;
+import java.util.Map;
 
 @WebListener
 public class ApplicationListener implements ServletContextListener {

@@ -9,21 +9,18 @@ import java.util.*;
 
 import mg.itu.mapping.*;
 import mg.itu.util.*;
-import mg.itu.view.Model;
 import mg.itu.view.*;
+import mg.itu.annotation.Auth;
 import mg.itu.annotation.ResponseBody;
 import mg.itu.json.JsonUtil;
 import mg.itu.upload.UploadedFile;
 import mg.itu.session.MySession;
+import mg.itu.model.User;
 
-import java.util.concurrent.ConcurrentHashMap;
-
-import mg.itu.annotation.Auth;
 public class FrontControllerServlet extends HttpServlet {
 
     private Map<UrlMethod, Mapping> urlMappings;
     private Object springContext;
-    private final Map<Class<?>, Object> controleurs = new ConcurrentHashMap<>();
     private String cleAuthentification;  
     private String cleRole;  
 
@@ -48,8 +45,10 @@ public class FrontControllerServlet extends HttpServlet {
             cleAuthentification = context.getInitParameter("variable-authentification-check");
             cleRole = context.getInitParameter("variable-role-check");
 
+        } catch (ServletException e) {
+            throw e;
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new ServletException("Erreur d'initialisation du FrontController", e);
         }
     }
 
@@ -57,7 +56,8 @@ public class FrontControllerServlet extends HttpServlet {
                                   HttpServletResponse response)
             throws ServletException, IOException {
 
-        response.setContentType("text/html");
+        request.setCharacterEncoding("UTF-8");
+        response.setContentType("text/html;charset=UTF-8");
         PrintWriter out = response.getWriter();
 
         try {
@@ -80,20 +80,20 @@ public class FrontControllerServlet extends HttpServlet {
         } catch (MappingNotFoundException e) {
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
             out.println("<h2 style='color:red'>ERROR 404</h2>");
-            out.println("<pre>" + e.getMessage() + "</pre>");
+            out.println("<pre>" + echapperHtml(e.getMessage()) + "</pre>");
 
         } catch (AuthentificationException e) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             out.println("<h2 style='color:red'>ERROR 401</h2>");
-            out.println("<pre>" + e.getMessage() + "</pre>");
+            out.println("<pre>" + echapperHtml(e.getMessage()) + "</pre>");
         } catch (AutorisationException e) {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             out.println("<h2 style='color:red'>ERROR 403</h2>");
-            out.println("<pre>" + e.getMessage() + "</pre>");
+            out.println("<pre>" + echapperHtml(e.getMessage()) + "</pre>");
         }catch (Exception e) {
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             out.println("<h2 style='color:red'>ERROR SYSTEM</h2>");
-            out.println("<pre>" + e.getMessage() + "</pre>");
+            out.println("<pre>" + echapperHtml(e.getMessage()) + "</pre>");
             e.printStackTrace();
         }
     }
@@ -101,7 +101,7 @@ public class FrontControllerServlet extends HttpServlet {
     private void invoquer(Mapping mapping, HttpServletRequest request,
                            HttpServletResponse response, PrintWriter out) throws Exception {
 
-        Object instance = getControleur(mapping.getClasse());
+        Object instance = ControllerFactory.getInstance().getControleur(mapping.getClasse());
         Method methode = mapping.getMethode();
 
         Auth auth = methode.getAnnotation(Auth.class);
@@ -189,6 +189,10 @@ public class FrontControllerServlet extends HttpServlet {
             // MySession
             else if (type == MySession.class) {
                 arguments[i] = chargerSession(request);
+            }
+            // User
+            else if (type == User.class) {
+                arguments[i] = chargerUser(request);
             }
             // UploadedFile
             else if (type == UploadedFile.class) {
@@ -323,7 +327,7 @@ public class FrontControllerServlet extends HttpServlet {
 
         HttpSession httpSession = request.getSession(false);
 
-        // 1)  l'authentification
+        // 1) l'authentification
         if (httpSession == null || httpSession.getAttribute(cleAuthentification) == null) {
             throw new AuthentificationException(
                     "Authentification requise : connectez-vous avant d'acceder a cette page");
@@ -341,11 +345,23 @@ public class FrontControllerServlet extends HttpServlet {
                             + "est absent ou vide dans web.xml");
         }
 
-        Object roleUtilisateur = httpSession.getAttribute(cleRole);
-
-        if (roleUtilisateur != null) {
+        Object userObj = httpSession.getAttribute(cleRole);
+        
+        // Si l'objet en session est un User, utiliser ses méthodes
+        if (userObj instanceof User) {
+            User user = (User) userObj;
+            if (user.hasAnyRole(rolesAutorises)) {
+                return;   // role accepte
+            }
+            throw new AutorisationException(
+                    "Acces refuse : roles requis = " + Arrays.toString(rolesAutorises)
+                            + ", vos roles = " + Arrays.toString(user.getRoles()));
+        }
+        
+        // Compatibilité avec l'ancien système (String simple)
+        if (userObj != null) {
             for (String role : rolesAutorises) {
-                if (role.equals(roleUtilisateur.toString())) {
+                if (role.equals(userObj.toString())) {
                     return;   // role accepte
                 }
             }
@@ -353,23 +369,8 @@ public class FrontControllerServlet extends HttpServlet {
 
         throw new AutorisationException(
                 "Acces refuse : role requis = " + Arrays.toString(rolesAutorises)
-                        + ", votre role = " + roleUtilisateur);
+                        + ", votre role = " + userObj);
     }
-    /** Un seul objet par classe de controller, cree au premier usage. */
-    private Object getControleur(Class<?> classe) throws Exception {
-        Object instance = controleurs.get(classe);
-        if (instance == null) {
-            synchronized (this) {
-                instance = controleurs.get(classe);
-                if (instance == null) {
-                    instance = classe.getDeclaredConstructor().newInstance();
-                    controleurs.put(classe, instance);
-                }
-            }
-        }
-        return instance;
-    }
-
     /** HttpSession -> MySession (copie). */
     private MySession chargerSession(HttpServletRequest request) {
         HttpSession httpSession = request.getSession();   // la crée si elle n'existe pas
@@ -404,5 +405,30 @@ public class FrontControllerServlet extends HttpServlet {
         for (Map.Entry<String, Object> e : session.getDonnees().entrySet()) {
             httpSession.setAttribute(e.getKey(), e.getValue());
         }
+    }
+
+    /** Charger User depuis la session. */
+    private User chargerUser(HttpServletRequest request) {
+        HttpSession httpSession = request.getSession(false);
+        if (httpSession == null) {
+            return null;
+        }
+        Object userObj = httpSession.getAttribute(cleRole);
+        if (userObj instanceof User) {
+            return (User) userObj;
+        }
+        return null;
+    }
+
+    /** Echappe les caracteres speciaux HTML (evite l'injection dans les pages d'erreur). */
+    private static String echapperHtml(String texte) {
+        if (texte == null) {
+            return "";
+        }
+        return texte.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&#39;");
     }
 }

@@ -2,12 +2,12 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Admin - Sprint10Bis</title>
+    <title>Admin - Sprint11</title>
 </head>
 <body>
     <h1>Page Admin</h1>
     <p>Bienvenue, ${username}!</p>
-    <p>Votre rôle: ${role}</p>
+    <p>Vos rôles: ${roles}</p>
     <p>Cette page nécessite le rôle admin (@Auth(role={"admin"})).</p>
     <p><a href="${pageContext.request.contextPath}/">Retour à l'accueil</a></p>
     <p><a href="logout">Déconnexion</a></p>

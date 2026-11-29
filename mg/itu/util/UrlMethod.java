@@ -9,13 +9,13 @@ public class UrlMethod {
 
     public UrlMethod(String url, String method) {
         this.url = url;
-        this.method = method;
+        this.method = method == null ? null : method.toUpperCase();
     }
 
     public String getUrl() { return url; }
     public void setUrl(String url) { this.url = url; }
     public String getMethod() { return method; }
-    public void setMethod(String method) { this.method = method; }
+    public void setMethod(String method) { this.method = method == null ? null : method.toUpperCase(); }
 
     @Override
     public boolean equals(Object o) {
@@ -28,5 +28,10 @@ public class UrlMethod {
     @Override
     public int hashCode() {
         return Objects.hash(url, method);
+    }
+
+    @Override
+    public String toString() {
+        return method + " " + url;
     }
 }
